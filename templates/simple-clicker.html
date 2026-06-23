@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Web Playing 模板</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Courier New', monospace;
+      background: #1a1a2e;
+      color: #eee;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .game-container {
+      text-align: center;
+      padding: 2rem;
+    }
+    .title {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+      background: linear-gradient(45deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: rainbow 3s linear infinite;
+      background-size: 400% 400%;
+    }
+    @keyframes rainbow {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+    .play-button {
+      padding: 1rem 3rem;
+      font-size: 1.5rem;
+      border: none;
+      border-radius: 50px;
+      background: linear-gradient(45deg, #ff6b6b, #feca57);
+      color: white;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+      font-family: inherit;
+    }
+    .play-button:hover {
+      transform: scale(1.1) rotate(-2deg);
+      box-shadow: 0 10px 30px rgba(255, 107, 107, 0.4);
+    }
+    .play-button:active {
+      transform: scale(0.95);
+    }
+    .score {
+      font-size: 2rem;
+      margin: 1rem 0;
+    }
+    .hint {
+      opacity: 0.6;
+      margin-top: 2rem;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-container">
+    <h1 class="title">点我开始玩</h1>
+    <div class="score">分数: <span id="score">0</span></div>
+    <button class="play-button" id="playBtn">点我！</button>
+    <p class="hint">💡 提示：试试点别的地方...</p>
+  </div>
+
+  <script>
+    const playBtn = document.getElementById('playBtn');
+    const scoreEl = document.getElementById('score');
+    let score = 0;
+    let clickCount = 0;
+    let konamiCode = [];
+    const konamiPattern = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playSound(freq, duration = 0.1) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.frequency.value = freq;
+      osc.type = 'sine';
+      gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+      osc.start(audioCtx.currentTime);
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    playBtn.addEventListener('click', () => {
+      score++;
+      scoreEl.textContent = score;
+      clickCount++;
+      playSound(440 + score * 10);
+
+      playBtn.style.transform = `scale(${1 + Math.random() * 0.2}) rotate(${(Math.random() - 0.5) * 20}deg)`;
+
+      if (clickCount % 5 === 0) {
+        const x = Math.random() * (window.innerWidth - playBtn.offsetWidth);
+        const y = Math.random() * (window.innerHeight - playBtn.offsetHeight);
+        playBtn.style.position = 'fixed';
+        playBtn.style.left = x + 'px';
+        playBtn.style.top = y + 'px';
+      }
+
+      if (clickCount === 50) {
+        document.body.style.animation = 'rainbow 2s linear infinite';
+        document.body.style.backgroundSize = '400% 400%';
+      }
+    });
+
+    let cornerClicks = 0;
+    document.addEventListener('click', (e) => {
+      if (e.clientX < 50 && e.clientY < 50) {
+        cornerClicks++;
+        if (cornerClicks === 10) {
+          alert('🎉 你发现了隐藏彩蛋！你是个真正的玩家！');
+          score += 100;
+          scoreEl.textContent = score;
+        }
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      konamiCode.push(e.key);
+      konamiCode = konamiCode.slice(-10);
+      if (konamiCode.join(',') === konamiPattern.join(',')) {
+        alert('🎮 Konami 代码激活！进入无敌模式！');
+        score += 999;
+        scoreEl.textContent = score;
+        document.body.style.filter = 'hue-rotate(180deg)';
+      }
+    });
+  </script>
+</body>
+</html>
